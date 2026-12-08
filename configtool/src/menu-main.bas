@@ -82,13 +82,7 @@ renderMenuRow: PROCEDURE
     valuesCount = MENU_DATA(a_menuIndexToRender, CONF_NUM_VALUES)
     IF valuesCount > 0 THEN
         valuesBaseIndex = MENU_DATA(a_menuIndexToRender, CONF_VALUES_IND)
-        IF confIndex < CONF_COUNT THEN
-            currentValueOffset = tempConfigValues(confIndex)
-        ELSEIF confIndex = CONF_MENU_RESET THEN
-            currentValueOffset = g_palettePreset
-        ELSE
-            currentValueOffset = 0
-        END IF
+        currentValueOffset = tempConfigValues(confIndex)
 
         ' output option value
         DEFINE VRAM #addr + 22, 6, VARPTR configMenuOptionValueData((valuesBaseIndex + currentValueOffset) * CONF_VALUE_LABEL_LEN)

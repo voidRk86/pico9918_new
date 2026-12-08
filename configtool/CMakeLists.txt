@@ -8,7 +8,10 @@ project(pico9918-configurator NONE)
 # Inherits PYTHON and version vars from pico9918_common.cmake via the root.
 include(${CMAKE_SOURCE_DIR}/visrealm_cvbasic.cmake)
 
-set(VERSION_WITH_OUTPUT "v${PICO9918_VERSION_STR}${PICO9918_BRANCH_STR}${PICO9918_OUTPUT_STR}")
+set(PYTHON python3)
+
+# Version information (from root CMakeLists.txt)
+set(VERSION "v${PICO9918_VERSION_STR}")
 set(FRIENDLYVER "${PICO9918_VERSION}")
 if(PICO9918_PRERELEASE MATCHES "^(.)[a-z]*([0-9]+)$")
     string(TOUPPER "${CMAKE_MATCH_1}" _stage)
@@ -238,4 +241,4 @@ if(XAS99_SCRIPT)
 else()
     message(STATUS "XAS99: NOT FOUND (TI-99 builds will be limited)")
 endif()
-message(STATUS "Firmware: ${FIRMWARE_PATH}")
+message(STATUS "Firmware: ${FIRMWARE_FILE}")

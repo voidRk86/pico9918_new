@@ -82,10 +82,30 @@ static void __in_flash_func(proc1Entry)(void)
 int __in_flash_func(main)(void)
 {
   // Keep /INT asserted while the firmware initializes.
+int main2(void);
+  return main2();
+}
+/*
+ * main entry point
+ */
+int main2(void)
+{
+  /* currently, VGA hard-coded to 640x480@60Hz. We want a high clock frequency
+   * that comes close to being divisible by 25.175MHz. 252.0 is close... enough :)
+   * I do have code which sets the best clock baased on the chosen VGA mode,
+   * but this'll do for now. */
+
+  //__breakpoint();
+  ws2812_init();
+  ws2812_set_rgb(0, 64, 0);
+  sleep_ms(10);
+  ws2812_deinit();
+  // set up gpio pins. keep /INT asserted for now: active-low => low (0),
+  // active-high => high (mask set).
 #ifdef PICO9918_INT_ACTIVE_HIGH
   gpio_put_all(GPIO_INT_MASK);
 #else
-  gpio_put_all(0);
+  gpio_put_all(0);                     
 #endif
   gpio_set_dir_all_bits(GPIO_INT_MASK);
   gpio_set_function_masked(GPIO_CD_MASK | GPIO_CSR_MASK | GPIO_CSW_MASK | GPIO_MODE_MASK | GPIO_MODE1_MASK |

@@ -21,6 +21,7 @@ BANK 1
 
 paletteMenu: PROCEDURE
 
+
     VDP_DISABLE_INT
 
     DRAW_TITLE("PALETTE")
@@ -97,7 +98,6 @@ paletteMenu: PROCEDURE
     SET_MENU_CTX(MENU_OFFSET_PALETTE, MENU_COUNT_PALETTE, 1, MENU_TITLE_ROW + 13)
     g_currentMenuIndex = 0
 
-    GOSUB detectPalettePreset
     GOSUB renderMenu
 
     currentIndex = 1
@@ -233,11 +233,9 @@ paletteMenu: PROCEDURE
 
                 IF presetChanged THEN
                     GOSUB resetPalette
-                    RENDER_MENU_ROW(g_currentMenuIndex)
+                ELSEIF currentMenu = 5 THEN' back
+                    g_nav = NAV_CANCEL
                 END IF
-
-            ELSEIF g_nav THEN
-                g_nav = NAV_CANCEL
             END IF
         END IF
 

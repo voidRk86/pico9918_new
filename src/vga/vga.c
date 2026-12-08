@@ -348,7 +348,8 @@ static void __isr __time_critical_func(dmaIrqHandler)(void)
 {
   static int currentLine        = -1;
   static int currentDisplayLine = -1;
-  static int currentField       = 0;
+  const bool bModeText80_8_16 = tmsMode(tms9918) == TMS_MODE_TEXT80_8_16;
+  static int currentField = 0;
 
   if (dma_hw->ints0 & syncDmaChanMask)
   {
@@ -455,9 +456,14 @@ static void __isr __time_critical_func(dmaIrqHandler)(void)
 
     currentDisplayLine++;
 
-    uint32_t pxLine = currentDisplayLine;
-    if (vgaParams.params.vPixelScale == 2) pxLine >>= 1;
-    uint32_t pxLineRpt = currentDisplayLine & (vgaParams.params.vPixelScale - 1);
+
+    uint32_t pxLine = currentDisplayLine / DISPLAY_YSCALE;
+    uint32_t pxLineRpt = currentDisplayLine & (DISPLAY_YSCALE - 1);
+    if (bModeText80_8_16)
+    {
+      pxLine = currentDisplayLine;
+      pxLineRpt = 0;
+    }
 
     uint32_t* currentBuffer = (uint32_t*)rgbDataBuffer[pxLine & 0x01];
 
@@ -484,13 +490,11 @@ static void __isr __time_critical_func(dmaIrqHandler)(void)
     if (pxLineRpt == 0)
     {
       uint32_t requestLine = pxLine + 1;
-      if (requestLine < vgaParams.params.vVirtualPixels)
-      {
-        // bit 12 carries the current field for interlaced modes (0 or 1)
-        multicore_fifo_push_timeout_us((currentField << 12) | requestLine, 0);
+      const uint32_t maxLines = (!bModeText80_8_16 ? 1 : 2) * VIRTUAL_PIXELS_Y;
+     {
+        multicore_fifo_push_timeout_us(requestLine, 0);
       }
 
-      if (requestLine == vgaParams.params.vVirtualPixels - 1)
       {
         multicore_fifo_push_timeout_us(END_OF_FRAME_MSG, 0);
       }

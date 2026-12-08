@@ -39,6 +39,7 @@ pico_set_program_url(${PROGRAM} "https://github.com/visrealm/pico9918")
 # generate header file from pio
 pico_generate_pio_header(${PROGRAM} ${CMAKE_CURRENT_LIST_DIR}/clocks.pio)
 pico_generate_pio_header(${PROGRAM} ${CMAKE_CURRENT_LIST_DIR}/tms9918.pio)
+pico_generate_pio_header(${PROGRAM} ${CMAKE_CURRENT_LIST_DIR}/ws2812.pio)
 
 # Modify the below lines to enable/disable output over UART/USB
 pico_enable_stdio_uart(${PROGRAM} 0)
@@ -76,7 +77,7 @@ target_compile_definitions(${PROGRAM} PRIVATE
     PICO9918_MAJOR_VER=${PICO9918_MAJOR_VER}
     PICO9918_MINOR_VER=${PICO9918_MINOR_VER}
     PICO9918_PATCH_VER=${PICO9918_PATCH_VER}
-    PICO_DISABLE_SHARED_IRQ_HANDLERS=1
+    #PICO_DISABLE_SHARED_IRQ_HANDLERS=1
     PICO_PANIC_FUNCTION=
     # both stacks share the scratch banks with render tables and buffers
     PICO_STACK_SIZE=1024
@@ -87,6 +88,7 @@ target_compile_definitions(${PROGRAM} PRIVATE
     PICO_TIME_DEFAULT_ALARM_POOL_DISABLED=1
 )
 
+target_compile_options(${PROGRAM} PUBLIC -fno-common)
 
 target_link_libraries(${PROGRAM} PUBLIC
         pico_stdlib

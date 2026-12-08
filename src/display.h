@@ -14,11 +14,15 @@
 
 #pragma once
 
+#undef PICO9918_ENABLE_SCART
+
 #if PICO9918_ENABLE_SCART
-// SCART autodetect: allocate worst-case buffer width, defer mode selection to runtime.
-#define RGB_PIXELS_X 642 // 640 + 2 guard pixels for PIO autopull
-#else                    // VGA-only
-#define DISPLAY_MODE   VGA_640_480_60HZ
-#define DISPLAY_YSCALE 2
-#define RGB_PIXELS_X   642 // 640 + 2 guard pixels for PIO autopull
+  // SCART autodetect: allocate worst-case buffer width, defer mode selection to runtime.
+  #define RGB_PIXELS_X 642    // 640 + 2 guard pixels for PIO autopull
+#else // VGA-only
+  #define DISPLAY_MODE VGA_640_480_60HZ
+  #define DISPLAY_YSCALE 2
+  #define RGB_PIXELS_X 642    // 640 + 2 guard pixels for PIO autopull
+  #define VIRTUAL_PIXELS_X RGB_PIXELS_X
+  #define VIRTUAL_PIXELS_Y (480 / DISPLAY_YSCALE)
 #endif

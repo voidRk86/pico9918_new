@@ -128,14 +128,14 @@ verifyCartridgeFirmware: PROCEDURE
                 blockFailed = FALSE
 
                 FOR #UF2OFFSET = 0 TO 8
-                    IF bank2Data(#FWOFFSET + #UF2OFFSET) <> uf2Header(#UF2OFFSET) THEN
+                    IF bank1Data(#FWOFFSET + #UF2OFFSET) <> uf2Header(#UF2OFFSET) THEN
                         blockFailed = TRUE
                         PRINT AT XY(2, g_menuTopRow + 7), "Block start marker not found"
                         EXIT FOR
                     END IF
                 NEXT #UF2OFFSET
 
-                #UF2BLOCK = bank2Data(#FWOFFSET + 20) + (bank2Data(#FWOFFSET + 21) * 256)
+                #UF2BLOCK = bank1Data(#FWOFFSET + 20) + (bank1Data(#FWOFFSET + 21) * 256)
 
                 IF #UF2BLOCK <> #FWBLOCK THEN
                     PRINT AT XY(1, g_menuTopRow + 7), "Block seq. mismatch: ", #UF2BLOCK, " <> ", #FWBLOCK
@@ -143,7 +143,7 @@ verifyCartridgeFirmware: PROCEDURE
                 END IF
 
                 FOR #UF2OFFSET = #FIRMWARE_BLOCK_BYTES - 4 TO #FIRMWARE_BLOCK_BYTES - 1
-                    IF bank2Data(#FWOFFSET + #UF2OFFSET) <> uf2Header(#UF2OFFSET - 256) THEN
+                    IF bank1Data(#FWOFFSET + #UF2OFFSET) <> uf2Header(#UF2OFFSET - 256) THEN
                         blockFailed = TRUE
                         PRINT AT XY(2, g_menuTopRow + 7), "Block end marker not found"
                         EXIT FOR
@@ -235,7 +235,7 @@ firmwareWriteAndVerify: PROCEDURE
         NEXT BL
     NEXT B
 
-    BANKSEL(1)
+    BANKSEL(0)
 
     'PRINT AT XY(5, a_popupTop), "Firmware write "
     IF STATUS THEN
