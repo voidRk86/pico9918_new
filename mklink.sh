@@ -1,3 +1,3 @@
 cd build
-rm pico9918.elf
-ln src/pico9918-pico-vgaonly-v1-2-0.elf pico9918.elf
+rm -f pico9918.elf
+ln src/pico9918-pico-vgaonly-v1-3-0-new.elf pico9918.elf
