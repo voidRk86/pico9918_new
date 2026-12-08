@@ -376,7 +376,7 @@ static void __isr __time_critical_func(dmaIrqHandler)(void)
 {
   static int currentLine = -1;
   static int currentDisplayLine = -1;
-  const bool bModeText80_8 = tmsMode(tms9918) == TMS_MODE_TEXT80_8;
+  const bool bModeText80_8_16 = tmsMode(tms9918) == TMS_MODE_TEXT80_8_16;
   static int currentField = 0;
 
   if (dma_hw->ints0 & syncDmaChanMask)
@@ -488,7 +488,7 @@ static void __isr __time_critical_func(dmaIrqHandler)(void)
 
     uint32_t pxLine = currentDisplayLine / DISPLAY_YSCALE;
     uint32_t pxLineRpt = currentDisplayLine & (DISPLAY_YSCALE - 1);
-    if (bModeText80_8)
+    if (bModeText80_8_16)
     {
       pxLine = currentDisplayLine;
       pxLineRpt = 0;
@@ -518,7 +518,7 @@ static void __isr __time_critical_func(dmaIrqHandler)(void)
     if (pxLineRpt == 0)
     {
       uint32_t requestLine = pxLine + 1;
-      const uint32_t maxLines = (!bModeText80_8 ? 1 : 2) * VIRTUAL_PIXELS_Y;
+      const uint32_t maxLines = (!bModeText80_8_16 ? 1 : 2) * VIRTUAL_PIXELS_Y;
      {
         multicore_fifo_push_timeout_us(requestLine, 0);
       }

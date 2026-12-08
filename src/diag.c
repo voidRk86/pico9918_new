@@ -21,6 +21,7 @@
 
 #include <stdbool.h>
 #include <string.h>
+#include "hardware/timer.h"
 
 
 
@@ -229,8 +230,8 @@ void updateDiagnostics(uint32_t frameCount)
   {
     if ((frameCount & (framesPerUpdate - 1)) == 0)
     {
-      flt2Str((float)(accumulatedRenderTime / framesPerUpdate) / 1000.0f, 3, &renderTimeStr);
-      flt2Str((float)(accumulatedFrameTime / framesPerUpdate) / 1000.0f, 3, &frameTimeStr);
+      flt2Str((float)(accumulatedRenderTime) / framesPerUpdate / 1000.0f, 3, &renderTimeStr);
+      flt2Str((float)(accumulatedFrameTime) / framesPerUpdate / 1000.0f, 3, &frameTimeStr);
       uint2Str(accumulatedRenderTime / accumulatedScanlines, 1, &renderTimePerScanlineStr);
       uint2Str(accumulatedFrameTime / accumulatedScanlines, 1, &totalTimePerScanlineStr);
 
@@ -284,7 +285,7 @@ void updateDiagnostics(uint32_t frameCount)
 
 static inline int darken(int x, uint16_t* pixels)
 {
-  pixels[x++] = (pixels[x] >> 2) & 0x333;
+  pixels[x] = (pixels[x] >> 2) & 0x333; ++x;
   return x;
 }
 
@@ -298,7 +299,7 @@ int renderText(uint16_t scanline, const char *text, uint16_t x, uint16_t y, uint
   fontY <<= 1;
   char c = 0;
   x = darken(x, pixels);
-  while (c = *text)
+  while ((c = *text))
   {
     c -= 32;
     char b = font[(((c & 0x30) + fontY) << 3) + (c & 0xf)];
@@ -307,7 +308,7 @@ int renderText(uint16_t scanline, const char *text, uint16_t x, uint16_t y, uint
       if (b & 0x80)
         pixels[x++] = fg;
       else
-      x = darken(x, pixels);
+        x = darken(x, pixels);
       b <<= 1;
     }
 

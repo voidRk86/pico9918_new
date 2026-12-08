@@ -9,7 +9,7 @@
  *
  */
 
-#include <stdio.h>
+//#include <stdio.h>
 #include "vga.h"
 #include "vga-modes.h"
 
@@ -25,7 +25,7 @@
 
 
 #include "impl/vrEmuTms9918Priv.h"
-#include "vrEmuTms9918Util.h"
+//#include "vrEmuTms9918Util.h"
 
 #include "display.h"
 #include "diag.h"
@@ -35,7 +35,7 @@
 #include "splash.h"
 #include "temperature.h"
 
-#include "pico/stdlib.h"
+//#include "pico/stdlib.h"
 #include "pico/multicore.h"
 
 #include "hardware/dma.h"
@@ -470,7 +470,7 @@ static void tmsEndOfFrame(uint32_t frameNumber)
   if (!validWrites)
   {
     // has the display been enabled?
-    if (validWrites = (TMS_REGISTER(tms9918, 1) & 0x40))
+    if ((validWrites = (TMS_REGISTER(tms9918, 1) & 0x40)))
     {
       allowSplashHide();
       if (frameCount > SHOW_DIAGNOSTICS_FRAMES)
@@ -516,6 +516,7 @@ static void tmsEndOfFrame(uint32_t frameNumber)
 
 void renderDiag(int y, uint16_t *pixels)
 {
+  return;
   if (tms9918->config[CONF_DIAG])
   {
     dma_channel_wait_for_finish_blocking(dma32);
@@ -539,7 +540,7 @@ static __attribute__((noinline))  void generateRgbCache()
   dma_channel_set_read_addr(dmapalOut, tms9918->vram.map.pram, true);
   dma_channel_set_write_addr(dmapalIn, pram, true);
 #else
-  const bool pixelsDoubled = vrEmuTms9918DisplayMode(tms9918) != TMS_MODE_TEXT80;
+  const bool pixelsDoubled = vrEmuTms9918DisplayMode(/*tms9918*/) != TMS_MODE_TEXT80;
   if (pixelsDoubled)
   {
     for (int i = 0; i < 64; i += 8)
@@ -576,18 +577,18 @@ static __attribute__((noinline))  void generateRgbCache()
  */
 static void __time_critical_func(tmsScanline)(uint16_t y, VgaParams* params, uint16_t* pixels)
 {
-  vrEmuTms9918Mode mode =  vrEmuTms9918DisplayMode(tms9918);
-  const bool bModeText80_8 = mode == TMS_MODE_TEXT80_8;
-  const bool b30Columns = (TMS_REGISTER(tms9918, 0x31) & 0x40) != 0 || bModeText80_8;
+  vrEmuTms9918Mode mode =  vrEmuTms9918DisplayMode(VR_EMU_INST);
+  const bool bModeText80_8_16 = mode == TMS_MODE_TEXT80_8_16;
+  const bool b30Columns = (TMS_REGISTER(tms9918, 0x31) & 0x40) != 0 || bModeText80_8_16;
   int vPixels = b30Columns ? 30 * 8 : 24 * 8;
 
   const uint32_t vBorder = (VIRTUAL_PIXELS_Y - vPixels) / 2;
-  if (bModeText80_8)
+  if (bModeText80_8_16)
     vPixels *= 2;
-  const bool pixelsDoubled = vrEmuTms9918DisplayMode(tms9918) != TMS_MODE_TEXT80 && !bModeText80_8;
+  const bool pixelsDoubled = vrEmuTms9918DisplayMode(VR_EMU_INST) != TMS_MODE_TEXT80 && !bModeText80_8_16;
 
   const uint8_t  field  = (y >> 12) & 1;
-  const uint32_t halfHBorder = bModeText80_8 ? 0 : (VIRTUAL_PIXELS_X - TMS9918_PIXELS_X * 2) / 4;
+  const uint32_t halfHBorder = bModeText80_8_16 ? 0 : (VIRTUAL_PIXELS_X - TMS9918_PIXELS_X * 2) / 4;
 
   uint32_t* dPixels = (uint32_t*)pixels;
   bg = pram[vrEmuTms9918RegValue(TMS_REG_FG_BG_COLOR) & 0x0f];
@@ -679,7 +680,7 @@ static void __time_critical_func(tmsScanline)(uint16_t y, VgaParams* params, uin
     if (params->interlaced && (TMS_REGISTER(tms9918, 0) & R0_DOUBLE_ROWS))
       tmsY = y * 2 + (field ^ params->interlacedFieldOrder);
     uint32_t renderTime  = time_us_32();
-    uint8_t tempStatus = vrEmuTms9918ScanLine(y, bModeText80_8 ? (uint8_t *)pixels : tmsScanlineBuffer);
+    uint8_t tempStatus = vrEmuTms9918ScanLine(y, bModeText80_8_16 ? (uint8_t *)pixels : tmsScanlineBuffer);
     renderTime = time_us_32() - renderTime;
 
     /*** F18A status register updates ***/
@@ -700,7 +701,7 @@ static void __time_critical_func(tmsScanline)(uint16_t y, VgaParams* params, uin
 
     dma_channel_wait_for_finish_blocking(dma32);
 
-    if (bModeText80_8)
+    if (bModeText80_8_16)
       return;
     uint8_t *src = tmsScanlineBuffer;
     uint8_t *end = tmsScanlineBuffer + TMS9918_PIXELS_X;
@@ -750,7 +751,7 @@ static void __time_critical_func(tmsScanline)(uint16_t y, VgaParams* params, uin
       updateRenderTime(renderTime,  time_us_32() - frameStart);    
   }
 
-  renderDiag(y + vBorder, pixels);
+  //renderDiag(y + vBorder, pixels);
 }
 
 /*
@@ -832,16 +833,22 @@ void proc1Entry()
   vgaLoop();
 }
 
+int main(void)
+{
+int main2(void);
+  return main2();
+}
 /*
  * main entry point
  */
-int main(void)
+int main2(void)
 {
   /* currently, VGA hard-coded to 640x480@60Hz. We want a high clock frequency
    * that comes close to being divisible by 25.175MHz. 252.0 is close... enough :)
    * I do have code which sets the best clock baased on the chosen VGA mode,
    * but this'll do for now. */
 
+  //__breakpoint();
   ws2812_init();
   ws2812_set_rgb(0, 64, 0);
   sleep_ms(10);
