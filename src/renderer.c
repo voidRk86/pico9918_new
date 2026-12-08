@@ -38,7 +38,7 @@ static void tmsEndOfScanline(uint32_t displayLine)
 {
   pico9918_frame_end_of_scanline();
 }
-
+#define PICO9918_ENABLE_SCART 0
 /* Frame housekeeping is the library's. What is left here are the host seams it cannot
    own: the temperature sensor, the VGA display timing, applying the geometry back into
    the host's own parameter block and trigger register, and the CRT dim flag the VGA

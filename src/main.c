@@ -33,6 +33,7 @@
 #include "hardware/clocks.h"
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
+#include "ws2812.h"
 
 /** \brief GPU config-action callback: the GPU loop clears the requesting key and passes it here */
 static void configActionCallback(pico9918_t* tms9918, uint8_t* config, uint8_t key, void* userdata)

@@ -11,12 +11,14 @@
  */
 
 
+#include "pico9918.h"
 #include "impl/pico9918_priv.h"
 /* pico9918_gpu_service: the register writes below are where a GPU program is armed,
    and a host that handed the library the GPU wants it run there. */
 #include "impl/pico9918_gpu_priv.h"
 #include "overlay/splash.h" /* pico9918_reset re-arms the splash, as a host reset does */
 
+#include <stdint.h>
 #include <string.h>
 
 
@@ -178,7 +180,7 @@ static inline pico9918_mode_t tmsMode(pico9918_t* tms9918)
   /* An F18A honours M4 while still locked, so the test is the personality, not the lock. */
   else if (PICO9918_M4(tms9918))
   {
-    return TMS_MODE_TEXT80;
+    return TMS_REGISTER(tms9918, TMS_REG_0) & TMS_R0_MODE_TEXT_80_8 ? TMS_MODE_TEXT80_8_16 : TMS_MODE_TEXT80;
   }
   else
   {
@@ -294,6 +296,9 @@ static inline uint32_t counterValue(const pico9918_t* tms9918, uint32_t now)
   return tms9918->counterRunning ? now - tms9918->counterBase : tms9918->counterBase;
 }
 
+static void tms9918Text80_8_Init();
+
+
 static PICO9918_NOINLINE void vdpRegisterReset(pico9918_t* tms9918)
 {
   tms9918->isUnlocked  = false;
@@ -315,6 +320,7 @@ static PICO9918_NOINLINE void vdpRegisterReset(pico9918_t* tms9918)
   /* R15 is now clear, so the counter holds where it is */
   tms9918->counterBase    = counterValue(tms9918, PICO9918_HOST_TIME_US());
   tms9918->counterRunning = false;
+  tms9918Text80_8_Init();
 }
 
 
@@ -2131,6 +2137,76 @@ static inline uint8_t* text80TwoTone(const uint8_t* __restrict names, const uint
   return pixels;
 }
 
+/* Function:  vrEmuTms9918Text80_8ScanLine
+ * ----------------------------------------
+ * generate an 80-column 8 pixel wide text mode scanline
+ */
+uint32_t fgBgColArr[256];
+//extern uint16_t tms9918PaletteBGR12[16];
+
+static void tms9918Text80_8_Init()
+{
+  for (uint16_t i = 0; i < 256; ++i)
+  {
+    const uint8_t bgColor = i >> 4;
+    const uint8_t fgColor = i & 0xF;
+    const uint8_t bgFgColor[4] =
+        {
+            (bgColor << 4) | bgColor,
+            (bgColor << 4) | fgColor,
+            (fgColor << 4) | bgColor,
+            (fgColor << 4) | fgColor};
+    const uint16_t*  tms9918PaletteBGR12 =     defaultPalette;
+    const uint32_t bgFgColor12[4] =
+        {
+            tms9918PaletteBGR12[bgColor] | tms9918PaletteBGR12[bgColor] << 16,
+            tms9918PaletteBGR12[bgColor] | tms9918PaletteBGR12[fgColor] << 16,
+            tms9918PaletteBGR12[fgColor] | tms9918PaletteBGR12[bgColor] << 16,
+            tms9918PaletteBGR12[fgColor] | tms9918PaletteBGR12[fgColor] << 16};
+    for (int8_t j = 0; j < 4; ++j)
+    {
+      fgBgColArr[bgFgColor[j]] = bgFgColor12[j];
+    }
+  }
+}
+
+static void __time_critical_func(tms9918Text80_8ScanLine)(PICO9918_INST_ARG uint16_t y, uint8_t pixels[320])
+{
+  const uint8_t tileY = ((y >> 4)+TMS_REGISTER(tms9918, PICO9918_REG_SCROLL_Y))%30;   /* which name table row (0 - 23) */
+  const uint8_t pattRow = y & 0x0f;  /* which pattern row (0 - 15) */
+
+  /* address in name table at the start of this row */
+
+  // Register 0x0A for text80 name table
+
+  uint8_t* rowNamesTable = tms9918->vram.bytes + (tmsNameTableAddr(tms9918) & (0x0c << 10)) + tileY * TEXT80_NUM_COLS;
+  const uint8_t* patternTable = tms9918->vram.bytes + tmsPatternTableAddr(tms9918) + pattRow;
+  //const vrEmuTms9918Color bgColor = tmsMainBgColor(tms9918);
+  //const vrEmuTms9918Color fgColor = tmsMainFgColor(tms9918);
+
+
+  uint32_t* pixPtr = (uint32_t*)pixels;
+  for (uint8_t tileX = 0; tileX < TEXT80_NUM_COLS; ++tileX)
+  {
+    uint8_t colorByte = *(rowNamesTable + T80_VRAM_ATTR_ADDR);
+    const uint8_t fgColor = colorByte >> 4;
+    const uint8_t bgColor = colorByte & 0xF;
+    const uint8_t bgFgColor[4] = {
+            (bgColor << 4) | bgColor,
+            (bgColor << 4) | fgColor,
+            (fgColor << 4) | bgColor,
+            (fgColor << 4) | fgColor};
+    uint8_t color = (bgColor << 4) | fgColor;
+
+    uint8_t pattByte = patternTable[((uint)(*rowNamesTable++)) << 4];
+    for (int8_t pattBit = 6; pattBit >= 0; pattBit -= 2)
+    {
+      *pixPtr++ = fgBgColArr[bgFgColor[(pattByte >> pattBit) & 0x03]];
+    }
+  }
+}
+
+
 /**
  * \brief generate a 40- or 80-column text mode scanline.
  *
@@ -3427,6 +3503,16 @@ PICO9918_DLLEXPORT uint8_t __time_critical_func(pico9918_scan_line)(PICO9918_INS
       }
 
       if (PICO9918_DRAWS(tms9918, PICO9918_SUPPRESS_TILE1)) text_scan_line(PICO9918_INST y, pixels);
+      if (PICO9918_UNLOCKED(tms9918)) tempStatus = pico9918_output_sprites(PICO9918_INST y, pixels);
+      break;
+    case TMS_MODE_TEXT80_8_16:
+      if (PICO9918_UNLOCKED(tms9918) && (pico9918_cached_mode == TMS_MODE_TEXT80_8_16 || TEXT80_WIDE_ROW))
+      {
+        tempStatus = graphics_i_scan_line(PICO9918_INST y, pixels);
+        break;
+      }
+
+      if (PICO9918_DRAWS(tms9918, PICO9918_SUPPRESS_TILE1)) tms9918Text80_8ScanLine(PICO9918_INST y, pixels);
       if (PICO9918_UNLOCKED(tms9918)) tempStatus = pico9918_output_sprites(PICO9918_INST y, pixels);
       break;
     }

@@ -121,6 +121,7 @@ typedef enum
   TMS_MODE_TEXT,
   TMS_MODE_MULTICOLOR,
   TMS_MODE_TEXT80,
+  TMS_MODE_TEXT80_8_16,
 #ifdef PICO9918_V9938_BASE /* V9938 base scaffold (additive to pico9918-core) */
   TMS_MODE_V9938_G3,
   TMS_MODE_V9938_G4,
@@ -256,6 +257,7 @@ typedef enum
   PICO9918_REG_UNLOCK           = 57, /**< 0x1c twice unlocks the F18A personality; any other value locks */
   PICO9918_REG_CONFIG_INDEX     = 58, /**< PICO9918 only: which configuration byte R59 addresses */
   PICO9918_REG_CONFIG_VALUE     = 59, /**< PICO9918 only: the configuration byte R58 selected */
+  PICO9918_REG_SCROLL_Y         = 60, /**< tchv: */
   PICO9918_REG_FLASH_CONTROL    = 63, /**< PICO9918 only: flash operation control */
 } pico9918_register_t;
 
@@ -301,6 +303,7 @@ typedef enum
 #define TMS_R0_MODE_GRAPHICS_II 0x02 /**< Graphics II - the only mode R0 selects */
 #define TMS_R0_MODE_MULTICOLOR  0x00 /**< Multicolor - selected in R1 */
 #define TMS_R0_MODE_TEXT        0x00 /**< 40-column text - selected in R1 */
+#define TMS_R0_MODE_TEXT_80_8   0x80 /**< 80-column text 8 pixel wide and 16 pixel height symbol */
 #define TMS_R0_MODE_TEXT_80     0x04 /**< 80-column text, with R1's text mode. The F18A's M4 */
 #define TMS_R0_EXT_VDP_ENABLE   0x01 /**< take video from the external VDP input */
 #define TMS_R0_EXT_VDP_DISABLE  0x00 /**< ignore the external VDP input */

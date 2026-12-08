@@ -25,6 +25,7 @@ target_sources(${PROGRAM} PRIVATE
   temperature.c
   clocks.pio.h
   tms9918.pio.h
+  ws2812.c
 )
 
 pico_set_program_name(${PROGRAM} "pico9918")

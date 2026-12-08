@@ -134,6 +134,7 @@
 #define TMS_STATUS_REGISTERS 16
 
 #define VRAM_MASK (BASE_VRAM_SIZE - 1) /* 0x3fff */
+#define T80_VRAM_ATTR_ADDR 0x3000
 
 /* CPU-side VRAM mask. TODO: base-dependent, for 16K TMS9918A/F18A mirroring
    against the V9938's 128K */

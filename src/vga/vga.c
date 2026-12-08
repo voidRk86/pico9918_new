@@ -348,7 +348,7 @@ static void __isr __time_critical_func(dmaIrqHandler)(void)
 {
   static int currentLine        = -1;
   static int currentDisplayLine = -1;
-  const bool bModeText80_8_16 = tmsMode(tms9918) == TMS_MODE_TEXT80_8_16;
+  const bool bModeText80_8_16 = pico9918_display_mode() == TMS_MODE_TEXT80_8_16;
   static int currentField = 0;
 
   if (dma_hw->ints0 & syncDmaChanMask)
