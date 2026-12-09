@@ -2156,7 +2156,12 @@ static void tms9918Text80_8_Init()
             (bgColor << 4) | fgColor,
             (fgColor << 4) | bgColor,
             (fgColor << 4) | fgColor};
-    const uint16_t*  tms9918PaletteBGR12 =     defaultPalette;
+    uint16_t  tms9918PaletteBGR12[16];
+    for (uint8_t i = 0; i<16; ++i)
+    {
+      uint16_t c = defaultPalette[i];
+      tms9918PaletteBGR12[i] = (c & 0xF0F0) | ((c >> 8) & 0xF) | (c & 0xF) << 8; // swap B and R
+    }
     const uint32_t bgFgColor12[4] =
         {
             tms9918PaletteBGR12[bgColor] | tms9918PaletteBGR12[bgColor] << 16,
