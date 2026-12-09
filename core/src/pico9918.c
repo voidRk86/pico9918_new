@@ -3597,6 +3597,10 @@ void __time_critical_func(pico9918_write_reg_value_impl)(PICO9918_INST_ARG uint8
         pico9918_gpu_service(PICO9918_INST_ONLY);
       }
     }
+    else if (regIndex == 0x2E)
+    {
+      tms9918->command = 1;
+    }
     else if ((regIndex == PICO9918_REG_GPU_CONTROL) && (value & PICO9918_R56_GPU_RUN))
     {
       tms9918->restart = 1;
