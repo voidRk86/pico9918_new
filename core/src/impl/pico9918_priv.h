@@ -293,6 +293,7 @@ struct pico9918_s
   bool isUnlocked;     // boolean version of lockedMask - read through PICO9918_UNLOCKED
 
   volatile uint8_t restart;
+  volatile uint8_t command;
   volatile uint8_t flash;
 
 #if PICO9918_GPU_BUDGETED

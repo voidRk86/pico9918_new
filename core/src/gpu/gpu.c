@@ -505,7 +505,48 @@ void pico9918_gpu_reset_time(void)
 {
   gpuTimeUs = 0;
 }
+static void __attribute__ ((noinline)) v9938command ()
+{
+  tms9918->command = 0;
+  TMS_STATUS(tms9918, 2) |= 1; // Running
+  gpio_put(25, 1);
+  uint8_t cmd = TMS_REGISTER(tms9918, 46) & 0xF0;
+  if (cmd == 0xE0) // YMMM
+  {
+    int16_t SY = TMS_REGISTER(tms9918, 34); // | (TMS_REGISTER(tms9918, 35) << 8)
+    int16_t DX = TMS_REGISTER(tms9918, 36); // | (TMS_REGISTER(tms9918, 37) << 8)
+    int16_t DY = TMS_REGISTER(tms9918, 38); // | (TMS_REGISTER(tms9918, 39) << 8)
+    int16_t NY = TMS_REGISTER(tms9918, 42); // | (TMS_REGISTER(tms9918, 43) << 8)
+    // R45 is ignored for now
 
+    memmove(&tms9918->vram.bytes[DY * 80], &tms9918->vram.bytes[SY * 80], 80 * NY);
+    memmove(&tms9918->vram.bytes[T80_VRAM_ATTR_ADDR + DY * 80], &tms9918->vram.bytes[T80_VRAM_ATTR_ADDR + SY * 80], 80 * NY);
+    if (SY > DY)
+      memset(tms9918->vram.bytes + 80 * (DY + NY), 0, 80);
+    else
+      memset(tms9918->vram.bytes + 80 * SY, 0, 80);
+  }
+  else if (cmd == 0xC0) // XMMV
+  {
+    int16_t DX = (TMS_REGISTER(tms9918, 36) | (TMS_REGISTER(tms9918, 37) << 8)) >> 2;
+    int16_t DY = TMS_REGISTER(tms9918, 38) | (TMS_REGISTER(tms9918, 39) << 8);
+    int16_t NX = (TMS_REGISTER(tms9918, 40) | (TMS_REGISTER(tms9918, 41) << 8)) >> 2;
+    int16_t NY = TMS_REGISTER(tms9918, 42) | (TMS_REGISTER(tms9918, 43) << 8);
+    uint8_t CLR = TMS_REGISTER(tms9918, 44);
+    const uint16_t w = 128;
+    uint8_t* ptr = tms9918->vram.bytes + w * DY;
+    if (DX == 0 && NX==w)
+      memset(ptr, CLR, NX*NY);
+    else
+      for (int16_t i = 0; i < NY; ++i)
+      {
+        memset(ptr, CLR, NX);
+        ptr += w;
+      }
+  }
+  TMS_STATUS(tms9918, 2) &= ~1; // Stopped
+  gpio_put(25, 0);
+}
 /*
  * One service pass. Split out of pico9918_gpu_loop so a host without a core to
  * spare can run a GPU program and get control back.
@@ -520,6 +561,10 @@ void pico9918_gpu_step(PICO9918_INST_ONLY_ARG)
     gpuTimeUs += PICO9918_HOST_TIME_US() - gpuStart;
   }
   reportedBack = true;
+  if (tms9918->command)
+  {
+    v9938command();
+  }
 
   if (tms9918->flash)
   {
