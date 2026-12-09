@@ -62,8 +62,9 @@ static inline void cachePixelPair(PICO9918_PALETTE_LUT_T* dest, const uint16_t* 
 
 PICO9918_NOINLINE void pico9918_palette_regenerate(PICO9918_INST_ONLY_ARG)
 {
-  const bool pixelsDoubled = pico9918_display_mode(PICO9918_INST_ONLY) != TMS_MODE_TEXT80 ||
-                             pico9918_line_bytes(PICO9918_INST_ONLY) != TMS9918_PIXELS_X;
+  pico9918_mode_t mode = pico9918_display_mode(PICO9918_INST_ONLY);
+  const bool pixelsDoubled = (mode != TMS_MODE_TEXT80 && mode != TMS_MODE_TEXT80_8_16) ||
+    pico9918_line_bytes(PICO9918_INST_ONLY) != TMS9918_PIXELS_X;
   const uint16_t* source   = tms9918->vram.map.pram;
   const pico9918_aliasing_u32_t* words =
     (const pico9918_aliasing_u32_t*)PICO9918_ASSUME_ALIGNED(source, 4);

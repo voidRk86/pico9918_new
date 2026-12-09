@@ -610,7 +610,7 @@ void pico9918_set_status(PICO9918_INST_ARG uint8_t status);
  * build, so the library owns the memory.
  */
 PICO9918_DLLEXPORT
-uint8_t pico9918_scan_line(PICO9918_INST_ARG uint16_t y);
+uint8_t pico9918_scan_line(PICO9918_INST_ARG uint16_t y, void * pPixels);
 
 /**
  * \brief return a register value

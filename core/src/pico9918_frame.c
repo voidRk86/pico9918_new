@@ -348,7 +348,8 @@ pico9918_frame_geometry_t pico9918_frame_end(PICO9918_INST_ARG float tempC, floa
 bool __time_critical_func(pico9918_frame_scanline)(PICO9918_INST_ARG uint16_t y,
                                                  const pico9918_scanline_params_t* params, PICO9918_PIXEL_T* pixels)
 {
-  const uint32_t halfHBorder = (params->hVirtualPixels - TMS9918_PIXELS_X * 2) / 4;
+  const bool bModeText80_8_16 = pico9918_display_mode() == TMS_MODE_TEXT80_8_16;
+  const uint32_t halfHBorder = bModeText80_8_16 ? 0 : (params->hVirtualPixels - TMS9918_PIXELS_X * 2) / 4;
 
   // for interlaced modes, bit 12 of y carries the field number (0=Field1, 1=Field2)
   const uint8_t field = (y >> 12) & 1;
@@ -358,8 +359,9 @@ bool __time_critical_func(pico9918_frame_scanline)(PICO9918_INST_ARG uint16_t y,
 
   /* 512 bytes for 80 columns on a board with the 8bpp tier, 256 everywhere else */
   const uint32_t lineBytes = pico9918_line_bytes_impl(PICO9918_INST_ONLY);
+  pico9918_mode_t mode = pico9918_display_mode_impl(PICO9918_INST_ONLY);
   const bool packedNibbles =
-    pico9918_display_mode_impl(PICO9918_INST_ONLY) == TMS_MODE_TEXT80 && lineBytes == TMS9918_PIXELS_X;
+     (mode == TMS_MODE_TEXT80 && lineBytes == TMS9918_PIXELS_X) || mode == TMS_MODE_TEXT80_8_16;
 
   /* LOAD-BEARING: PRAM, not the LUT, which no top border has rebuilt yet. */
   pico9918_border_bg = PICO9918_PIXEL_PAIR(PICO9918_PIXEL_FROM_RGB12(tms9918->vram.map.pram
@@ -432,8 +434,11 @@ bool __time_critical_func(pico9918_frame_scanline)(PICO9918_INST_ARG uint16_t y,
   TMS_STATUS(tms9918, PICO9918_SR_RASTER_LINE) = y;
 
   /*** left border ***/
-  PICO9918_FILL32_SET_COUNT(PICO9918_FILL_BORDER, halfHBorder);
-  PICO9918_FILL32_TRIGGER(PICO9918_FILL_BORDER, dPixels);
+  if (halfHBorder)
+  {
+    PICO9918_FILL32_SET_COUNT(PICO9918_FILL_BORDER, halfHBorder);
+    PICO9918_FILL32_TRIGGER(PICO9918_FILL_BORDER, dPixels);
+  }
 
   /*** main display region ***/
   if (pico9918_palette_dirty(PICO9918_INST_ONLY)) pico9918_palette_regenerate(PICO9918_INST_ONLY);
@@ -444,11 +449,11 @@ bool __time_critical_func(pico9918_frame_scanline)(PICO9918_INST_ARG uint16_t y,
   /* the previous line's capture reads the buffer this render is about to overwrite */
   PICO9918_LINE_CAPTURE_WAIT();
 
+  const uint8_t* lineSource = pico9918_line_source_impl(PICO9918_INST_ONLY);
   uint32_t renderTime = PICO9918_HOST_TIME_US();
-  uint8_t tempStatus  = pico9918_scan_line(PICO9918_INST tmsY);
+  uint8_t tempStatus  = pico9918_scan_line(PICO9918_INST tmsY,  bModeText80_8_16 ? (void*)dPixels : (void*)lineSource) ;
   renderTime          = PICO9918_HOST_TIME_US() - renderTime;
 
-  const uint8_t* lineSource = pico9918_line_source_impl(PICO9918_INST_ONLY);
   PICO9918_LINE_CAPTURE(y, pico9918_v_pixels_impl(PICO9918_INST_ONLY), lineBytes, lineSource);
 
   /*** F18A status register updates ***/
@@ -477,10 +482,12 @@ bool __time_critical_func(pico9918_frame_scanline)(PICO9918_INST_ARG uint16_t y,
     PICO9918_EXPAND_INDEXED_WIDE(dPixels + halfHBorder, lineSource, lineBytes, pico9918_palette_lut);
   else
 #endif
+  if (!bModeText80_8_16)
     PICO9918_EXPAND_INDEXED(dPixels + halfHBorder, lineSource, TMS9918_PIXELS_X, pico9918_palette_lut);
 
   // right border
-  PICO9918_FILL32_TRIGGER(PICO9918_FILL_BORDER, dPixels + halfHBorder + TMS9918_PIXELS_X);
+  if (halfHBorder)
+    PICO9918_FILL32_TRIGGER(PICO9918_FILL_BORDER, dPixels + halfHBorder + TMS9918_PIXELS_X);
 
   if (tms9918->config[PICO9918_CONF_DIAG] && PICO9918_HAS(tms9918, PICO9918_FEAT_OVERLAY))
   {

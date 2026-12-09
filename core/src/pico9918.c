@@ -3435,9 +3435,9 @@ static uint8_t __time_critical_func(graphics_i_scan_line)(PICO9918_INST_ARG uint
 }
 
 /** \brief generate a scanline */
-PICO9918_DLLEXPORT uint8_t __time_critical_func(pico9918_scan_line)(PICO9918_INST_ARG uint16_t y)
+PICO9918_DLLEXPORT uint8_t __time_critical_func(pico9918_scan_line)(PICO9918_INST_ARG uint16_t y, void * pPixels)
 {
-  uint8_t* const pixels = scanlineBuffer;
+  uint8_t* const pixels = (uint8_t*)pPixels;//scanlineBuffer;
   uint8_t tempStatus    = 0;
 
   if (!lookupsReady) initLookups();
@@ -3718,6 +3718,8 @@ void pico9918_debug_sync_mode_impl(PICO9918_INST_ONLY_ARG)
 PICO9918_DLLEXPORT
 uint32_t __time_critical_func(pico9918_line_bytes)(PICO9918_INST_ONLY_ARG)
 {
+  if (pico9918_display_mode(PICO9918_INST_ONLY) == TMS_MODE_TEXT80_8_16)
+    return 80*8/2; // 320
   return TEXT80_WIDE_ROW ? SCANLINE_BYTES_MAX : TMS9918_PIXELS_X;
 }
 

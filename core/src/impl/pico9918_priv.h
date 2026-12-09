@@ -104,7 +104,7 @@
    while the sprite grid it is measured in does not */
 #define TEXT80_PADDING_PX (TEXT_PADDING_PX * 2)
 #else
-#define SCANLINE_BYTES_MAX TMS9918_PIXELS_X
+#define SCANLINE_BYTES_MAX 320//TMS9918_PIXELS_X
 #define TEXT80_PADDING_PX  TEXT_PADDING_PX
 #endif
 
@@ -454,6 +454,8 @@ PICO9918_INLINE pico9918_mode_t pico9918_display_mode_impl(PICO9918_INST_ONLY_AR
 PICO9918_INLINE uint32_t pico9918_line_bytes_impl(PICO9918_INST_ONLY_ARG)
 {
   (void)tms9918;
+  if (pico9918_display_mode(PICO9918_INST_ONLY) == TMS_MODE_TEXT80_8_16)
+    return 80*8/2; // 320
   return TEXT80_WIDE_ROW ? SCANLINE_BYTES_MAX : TMS9918_PIXELS_X;
 }
 
