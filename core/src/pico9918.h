@@ -325,8 +325,9 @@ typedef enum
 #define TMS_R1_SPRITE_16        0x02 /**< 16x16 sprite patterns */
 #define TMS_R1_SPRITE_MAG1      0x00 /**< sprites drawn at their pattern size */
 #define TMS_R1_SPRITE_MAG2      0x01 /**< sprites drawn at twice their pattern size */
+#define T_R1_INTERLEAVE_COLOR   0x04 /**< tchv: if set - perform access to char code and attribute sequentially */
 
-/* The F18A register bits worth naming. Every one of these needs the F18A personality
+/* The F18A register bits worth naming. Every one of these needs the F18A personalitynd 
    unlocked, R0's M4 included, and each mask names the field's position, not a value. */
 
 /** \brief register 24 bits: the sub-palette each layer takes */

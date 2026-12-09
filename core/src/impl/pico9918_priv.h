@@ -320,7 +320,7 @@ struct pico9918_s
 #endif
 
   bool scanlineHasSprites;
-
+  bool bIncrementByOne;
 #if PICO9918_BUILD_LAYER_MASK
   uint32_t suppress; /* PICO9918_SUPPRESS_* - read through PICO9918_DRAWS */
 #endif
@@ -527,19 +527,22 @@ PICO9918_INLINE_HOT void pico9918_write_addr_impl(PICO9918_INST_ARG uint8_t data
       if ((data & 0x40) == 0) // 64 registers, so only bit 6 is reserved
       {
         pico9918_write_reg_value_impl(PICO9918_INST data, tms9918->regWriteStage0Value);
-        if ((data & 0x7F) == TMS_REG_1 /* && tmsMode(tms9918) == TMS_MODE_TEXT80_8 */ && (tms9918->regWriteStage0Value & T_R1_INTERLEAVE_COLOR) == 0 )
+        if ((data & 0x7F) == TMS_REG_1 /* && pico9918_display_mode_impl(tms9918) == TMS_MODE_TEXT80_8 */ && (tms9918->regWriteStage0Value & T_R1_INTERLEAVE_COLOR) == 0 )
           tms9918->bIncrementByOne = true;
       }
     }
     else /* address */
     {
       tms9918->currentAddress = tms9918->regWriteStage0Value | ((data & 0x3f) << 8);
-      if (tmsMode(tms9918) == TMS_MODE_TEXT80_8_16 && (TMS_REGISTER(tms9918, TMS_REG_1) & T_R1_INTERLEAVE_COLOR) != 0)
+      if (pico9918_cached_mode == TMS_MODE_TEXT80_8_16 && (TMS_REGISTER(tms9918, TMS_REG_1) & T_R1_INTERLEAVE_COLOR) != 0)
         tms9918->bIncrementByOne = tms9918->currentAddress >= 0x3000; // increment by one for attributes region 
       if ((data & 0x40) == 0)
       {
         tms9918->readAheadBuffer =
-        if (vrEmuTms9918DisplayMode(tms9918) == TMS_MODE_TEXT80_8_16 && tms9918->currentAddress<0xA00 && !tms9918->bIncrementByOne)
+          tms9918->vram.bytes[pico9918_cpu_vram_addr_impl(PICO9918_INST tms9918->currentAddress)];
+        TMS_STATUS(tms9918, PICO9918_SR_REG_VALUE) = TMS_REGISTER(tms9918, data & 0x3f);
+
+        if ( pico9918_cached_mode == TMS_MODE_TEXT80_8_16 && tms9918->currentAddress<0xA00 && !tms9918->bIncrementByOne)
           tms9918->currentAddress += T80_VRAM_ATTR_ADDR;
         else
           tms9918->currentAddress += (int8_t)TMS_REGISTER(tms9918, 0x30); // increment register
@@ -549,9 +552,11 @@ PICO9918_INLINE_HOT void pico9918_write_addr_impl(PICO9918_INST_ARG uint8_t data
     }
     tms9918->regWriteStage = 0;
   }
-inline void IncrementCurrentAddress(VR_EMU_INST_ONLY_ARG)
+}
+
+static inline void tmsIncrementCurrentAddress(PICO9918_INST_ARG)
 {
-  if (tmsMode(tms9918) == TMS_MODE_TEXT80_8_16 && (tms9918->currentAddress<0xA00 || tms9918->currentAddress>=T80_VRAM_ATTR_ADDR) && tms9918->currentAddress<0x4000 && !tms9918->bIncrementByOne)
+  if (pico9918_cached_mode == TMS_MODE_TEXT80_8_16 && (tms9918->currentAddress<0xA00 || tms9918->currentAddress>=T80_VRAM_ATTR_ADDR) && tms9918->currentAddress<0x4000 && !tms9918->bIncrementByOne)
   {
     if ((tms9918->currentAddress & T80_VRAM_ATTR_ADDR) == T80_VRAM_ATTR_ADDR)
     {
@@ -740,7 +745,7 @@ PICO9918_INLINE_HOT uint8_t pico9918_read_data_impl(PICO9918_INST_ONLY_ARG)
   uint8_t currentValue     = tms9918->readAheadBuffer;
   tms9918->readAheadBuffer =
     tms9918->vram.bytes[pico9918_cpu_vram_addr_impl(PICO9918_INST tms9918->currentAddress)];
- IncrementCurrentAddress();
+ tmsIncrementCurrentAddress();
   return currentValue;
 }
 
@@ -750,7 +755,7 @@ PICO9918_INLINE_HOT uint8_t pico9918_read_ahead_data_impl(PICO9918_INST_ONLY_ARG
   tms9918->regWriteStage = 0;
   tms9918->readAheadBuffer =
     tms9918->vram.bytes[pico9918_cpu_vram_addr_impl(PICO9918_INST tms9918->currentAddress)];
-  IncrementCurrentAddress();
+  tmsIncrementCurrentAddress();
   return tms9918->readAheadBuffer;
 }
 
