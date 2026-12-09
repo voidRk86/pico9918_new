@@ -3518,9 +3518,9 @@ PICO9918_DLLEXPORT uint8_t __time_critical_func(pico9918_scan_line)(PICO9918_INS
       //   break;
       // }
 
-      //if (PICO9918_DRAWS(tms9918, PICO9918_SUPPRESS_TILE1))
+      if (PICO9918_DRAWS(tms9918, PICO9918_SUPPRESS_TILE1))
          tms9918Text80_8ScanLine(PICO9918_INST y, pixels);
-      //if (PICO9918_UNLOCKED(tms9918)) tempStatus = pico9918_output_sprites(PICO9918_INST y, pixels);
+      if (PICO9918_UNLOCKED(tms9918)) tempStatus = pico9918_output_sprites(PICO9918_INST y, pixels);
       break;
     }
 #if defined(__GNUC__) || defined(__clang__)
