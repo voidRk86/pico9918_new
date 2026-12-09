@@ -27,6 +27,7 @@
 #include "impl/pico9918_gpu_priv.h"
 #include "overlay/diag.h"
 #include "overlay/splash.h"
+#include "pico9918.h"
 
 /* Frame counter and dropped-frame accounting - declared on the Impl surface, which
    carries the ownership and placement rationale. The window itself is a file static
@@ -242,6 +243,8 @@ pico9918_frame_geometry_t pico9918_frame_geometry(PICO9918_INST_ARG pico9918_fra
   pico9918_v_pixels = baseRows << 3;
   if (yScale > 1 && (TMS_REGISTER(tms9918, TMS_REG_0) & TMS_R0_DOUBLE_ROWS)) pico9918_v_pixels <<= 1;
   pico9918_v_border = (display->vVirtualPixels - pico9918_v_pixels) / 2;
+  if (pico9918_display_mode() == TMS_MODE_TEXT80_8_16)
+    pico9918_v_pixels *= 2;
 
   pico9918_frame_geometry_t g;
   g.vPixels         = pico9918_v_pixels;

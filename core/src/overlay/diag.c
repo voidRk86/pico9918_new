@@ -17,6 +17,7 @@
 #include "impl/pico9918_priv.h"
 
 #include "gpu/gpu.h"
+#include "pico9918.h"
 
 #include <stdbool.h>
 #include <string.h>
@@ -595,6 +596,8 @@ static void renderPalette(PICO9918_INST_ARG int y, uint32_t vVirtualPixels, PICO
 
 void pico9918_diag_render(PICO9918_INST_ARG uint16_t y, uint32_t vVirtualPixels, PICO9918_PIXEL_T* pixels)
 {
+  if (pico9918_display_mode() == TMS_MODE_TEXT80_8_16)
+    vVirtualPixels = 480;
   /* line 0 has no row above it, and the subtraction below would wrap it to 65535 */
   if (y == 0) return;
   y -= 1; // vertical border

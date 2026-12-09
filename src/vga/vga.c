@@ -489,12 +489,14 @@ static void __isr __time_critical_func(dmaIrqHandler)(void)
     // need a new line every X display lines
     if (pxLineRpt == 0)
     {
-      uint32_t requestLine = pxLine + 1;
+      uint32_t requestLine    = pxLine + 1;
       const uint32_t maxLines = (!bModeText80_8_16 ? 1 : 2) * VIRTUAL_PIXELS_Y;
-     {
-        multicore_fifo_push_timeout_us(requestLine, 0);
+      if (requestLine < maxLines)
+      {
+        multicore_fifo_push_timeout_us((currentField << 12) | requestLine, 0);
       }
 
+      if (requestLine == maxLines - 1)
       {
         multicore_fifo_push_timeout_us(END_OF_FRAME_MSG, 0);
       }
@@ -536,8 +538,7 @@ static void __in_flash_func(initDma)(void)
 /** \brief core 1 render loop */
 void __time_critical_func(vgaLoop)(void)
 {
-
-
+  const bool bModeText80_8_16 = pico9918_display_mode() == TMS_MODE_TEXT80_8_16;
   uint32_t frameNumber = 0;
   while (1)
   {
@@ -586,6 +587,8 @@ void __time_critical_func(vgaLoop)(void)
 
       // get the next scanline pixels
       // for interlaced modes, bit 12 of y carries the field number (0 or 1)
+      if (bModeText80_8_16)
+        vgaParams.params.vVirtualPixels = 480;
       vgaParams.scanlineFn(message & 0x1fff, &vgaParams.params, rgbDataBuffer[message & 0x01]);
       if (doEof && vgaParams.endOfFrameFn)
       {

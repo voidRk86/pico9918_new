@@ -2179,7 +2179,8 @@ static void __time_critical_func(tms9918Text80_8ScanLine)(PICO9918_INST_ARG uint
 
   // Register 0x0A for text80 name table
 
-  uint8_t* rowNamesTable = tms9918->vram.bytes + (tmsNameTableAddr(tms9918) & (0x0c << 10)) + tileY * TEXT80_NUM_COLS;
+  int nameTable             = tmsNameTableAddr(tms9918);// & (0x0c << 10);
+  uint8_t* rowNamesTable      = tms9918->vram.bytes + (nameTable) + tileY * TEXT80_NUM_COLS;
   const uint8_t* patternTable = tms9918->vram.bytes + tmsPatternTableAddr(tms9918) + pattRow;
   //const vrEmuTms9918Color bgColor = tmsMainBgColor(tms9918);
   //const vrEmuTms9918Color fgColor = tmsMainFgColor(tms9918);
@@ -3506,14 +3507,15 @@ PICO9918_DLLEXPORT uint8_t __time_critical_func(pico9918_scan_line)(PICO9918_INS
       if (PICO9918_UNLOCKED(tms9918)) tempStatus = pico9918_output_sprites(PICO9918_INST y, pixels);
       break;
     case TMS_MODE_TEXT80_8_16:
-      if (PICO9918_UNLOCKED(tms9918) && (pico9918_cached_mode == TMS_MODE_TEXT80_8_16 || TEXT80_WIDE_ROW))
-      {
-        tempStatus = graphics_i_scan_line(PICO9918_INST y, pixels);
-        break;
-      }
+      // if (PICO9918_UNLOCKED(tms9918) && (pico9918_cached_mode == TMS_MODE_TEXT80_8_16 || TEXT80_WIDE_ROW))
+      // {
+      //   tempStatus = graphics_i_scan_line(PICO9918_INST y, pixels);
+      //   break;
+      // }
 
-      if (PICO9918_DRAWS(tms9918, PICO9918_SUPPRESS_TILE1)) tms9918Text80_8ScanLine(PICO9918_INST y, pixels);
-      if (PICO9918_UNLOCKED(tms9918)) tempStatus = pico9918_output_sprites(PICO9918_INST y, pixels);
+      //if (PICO9918_DRAWS(tms9918, PICO9918_SUPPRESS_TILE1))
+         tms9918Text80_8ScanLine(PICO9918_INST y, pixels);
+      //if (PICO9918_UNLOCKED(tms9918)) tempStatus = pico9918_output_sprites(PICO9918_INST y, pixels);
       break;
     }
 #if defined(__GNUC__) || defined(__clang__)
