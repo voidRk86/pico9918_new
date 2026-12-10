@@ -3729,8 +3729,6 @@ void pico9918_debug_sync_mode_impl(PICO9918_INST_ONLY_ARG)
 PICO9918_DLLEXPORT
 uint32_t __time_critical_func(pico9918_line_bytes)(PICO9918_INST_ONLY_ARG)
 {
-  if (pico9918_display_mode(PICO9918_INST_ONLY) == TMS_MODE_TEXT80_8_16)
-    return 80*8/2; // 320
   return TEXT80_WIDE_ROW ? SCANLINE_BYTES_MAX : TMS9918_PIXELS_X;
 }
 
