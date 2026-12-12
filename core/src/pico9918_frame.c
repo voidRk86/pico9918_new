@@ -28,6 +28,7 @@
 #include "overlay/diag.h"
 #include "overlay/splash.h"
 #include "pico9918.h"
+#include <stdint.h>
 
 /* Frame counter and dropped-frame accounting - declared on the Impl surface, which
    carries the ownership and placement rationale. The window itself is a file static
@@ -454,7 +455,11 @@ bool __time_critical_func(pico9918_frame_scanline)(PICO9918_INST_ARG uint16_t y,
 
   const uint8_t* lineSource = pico9918_line_source_impl(PICO9918_INST_ONLY);
   uint32_t renderTime = PICO9918_HOST_TIME_US();
-  uint8_t tempStatus  = pico9918_scan_line(PICO9918_INST tmsY,  bModeText80_8_16 ? (void*)dPixels : (void*)lineSource) ;
+  uint8_t tempStatus;
+  //if (pico9918_cached_mode != TMS_MODE_TEXT80)
+  {
+    tempStatus  = pico9918_scan_line(PICO9918_INST tmsY,  bModeText80_8_16 ? (void*)dPixels : (void*)0) ;
+  }
   renderTime          = PICO9918_HOST_TIME_US() - renderTime;
 
   PICO9918_LINE_CAPTURE(y, pico9918_v_pixels_impl(PICO9918_INST_ONLY), lineBytes, lineSource);

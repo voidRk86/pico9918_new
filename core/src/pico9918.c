@@ -213,14 +213,6 @@ static inline uint16_t tmsNameTable2Addr(pico9918_t* tms9918)
 }
 
 /** \brief color table base address */
-static inline uint16_t tmsColorTableAddr(pico9918_t* tms9918)
-{
-  const uint8_t mask = (pico9918_cached_mode == TMS_MODE_GRAPHICS_II) ? 0x80 : 0xff;
-
-  return (TMS_REGISTER(tms9918, TMS_REG_COLOR_TABLE) & mask) << 6;
-}
-
-/** \brief color table base address */
 static inline uint16_t tmsColorTable2Addr(pico9918_t* tms9918)
 {
   const uint8_t mask = (pico9918_cached_mode == TMS_MODE_GRAPHICS_II) ? 0x80 : 0xff;
@@ -2192,9 +2184,10 @@ static void __time_critical_func(tms9918Text80_8ScanLine)(PICO9918_INST_ARG uint
 
 
   uint32_t* pixPtr = (uint32_t*)pixels;
+  const uint16_t xT80_VRAM_ATTR_ADDR = tmsColorTableAddr(tms9918);
   for (uint8_t tileX = 0; tileX < TEXT80_NUM_COLS; ++tileX)
   {
-    uint8_t colorByte = *(rowNamesTable + T80_VRAM_ATTR_ADDR);
+    uint8_t colorByte = *(rowNamesTable + xT80_VRAM_ATTR_ADDR);
     const uint8_t fgColor = colorByte >> 4;
     const uint8_t bgColor = colorByte & 0xF;
     const uint8_t bgFgColor[4] = {
@@ -2276,6 +2269,11 @@ static EMITTER_NOINLINE void __time_critical_func(text_scan_line)(PICO9918_INST_
 
     if (wide)
     {
+#if 0
+      uint8_t* pix8 = pixels;
+      for (uint16_t i = 0; i < 80*3; ++i)
+        *pix8++ = bgColor << 4 | bgColor;
+#else
       const uint32_t bgWord   = text80ColorWord[bgColor];
       const uint32_t diffWord = bgWord ^ text80ColorWord[fgColor];
 
@@ -2287,13 +2285,13 @@ static EMITTER_NOINLINE void __time_critical_func(text_scan_line)(PICO9918_INST_
       pixels =
         text80TwoTone(rowNamesTable + t1.startCell, patternTable, bgWord, diffWord, pixels - t1.bytes, run);
       if (run < cells) text80TwoTone(rowNamesTable, patternTable, bgWord, diffWord, pixels, cells - run);
+#endif
     }
     else
     {
       const uint32_t bgWord   = repeatedPalette(bgColor);
       const uint32_t diffWord = bgWord ^ repeatedPalette(fgColor);
       uint32_t* pix32         = (uint32_t*)PICO9918_ASSUME_ALIGNED(pixels, 4);
-
       for (uint8_t tileX = 0; tileX < TEXT_NUM_COLS; tileX += 2)
       {
         uint16_t* pix16 = (uint16_t*)pix32;
@@ -3443,7 +3441,9 @@ static uint8_t __time_critical_func(graphics_i_scan_line)(PICO9918_INST_ARG uint
 /** \brief generate a scanline */
 PICO9918_DLLEXPORT uint8_t __time_critical_func(pico9918_scan_line)(PICO9918_INST_ARG uint16_t y, void * pPixels)
 {
-  uint8_t* const pixels = (uint8_t*)pPixels;//scanlineBuffer;
+  uint8_t* pixels = (uint8_t*)pPixels;//scanlineBuffer;
+  if (!pixels)
+    pixels = scanlineBuffer;
   uint8_t tempStatus    = 0;
 
   if (!lookupsReady) initLookups();
