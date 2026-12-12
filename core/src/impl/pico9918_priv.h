@@ -65,6 +65,7 @@
 #pragma once
 
 #include "platform.h"
+#include <stdint.h>
 
 #ifdef PICO_BUILD
 #include "pico/stdlib.h"
@@ -104,7 +105,7 @@
    while the sprite grid it is measured in does not */
 #define TEXT80_PADDING_PX (TEXT_PADDING_PX * 2)
 #else
-#define SCANLINE_BYTES_MAX 320//TMS9918_PIXELS_X
+#define SCANLINE_BYTES_MAX TMS9918_PIXELS_X
 #define TEXT80_PADDING_PX  TEXT_PADDING_PX
 #endif
 
@@ -134,7 +135,7 @@
 #define TMS_STATUS_REGISTERS 16
 
 #define VRAM_MASK (BASE_VRAM_SIZE - 1) /* 0x3fff */
-#define T80_VRAM_ATTR_ADDR 0x3000
+//#define T80_VRAM_ATTR_ADDR 0x3000
 
 /* CPU-side VRAM mask. TODO: base-dependent, for 16K TMS9918A/F18A mirroring
    against the V9938's 128K */
@@ -504,6 +505,14 @@ PICO9918_INLINE_HOT uint32_t pico9918_cpu_vram_addr_impl(PICO9918_INST_ARG uint3
 PICO9918_INTERNAL
 void pico9918_write_reg_value_impl(PICO9918_INST_ARG uint8_t regSelect, uint8_t value);
 
+/** \brief color table base address */
+static inline uint16_t tmsColorTableAddr(pico9918_t* tms9918)
+{
+  const uint8_t mask = (pico9918_cached_mode == TMS_MODE_GRAPHICS_II) ? 0x80 : 0xff;
+
+  return (TMS_REGISTER(tms9918, TMS_REG_COLOR_TABLE) & mask) << 6;
+}
+
 /**
  * \brief write an address (mode = 1) to the tms9918
  *
@@ -538,12 +547,13 @@ PICO9918_INLINE_HOT void pico9918_write_addr_impl(PICO9918_INST_ARG uint8_t data
         tms9918->bIncrementByOne = tms9918->currentAddress >= 0x3000; // increment by one for attributes region 
       if ((data & 0x40) == 0)
       {
+        uint16_t xT80_VRAM_ATTR_ADDR = tmsColorTableAddr(tms9918);
         tms9918->readAheadBuffer =
           tms9918->vram.bytes[pico9918_cpu_vram_addr_impl(PICO9918_INST tms9918->currentAddress)];
         TMS_STATUS(tms9918, PICO9918_SR_REG_VALUE) = TMS_REGISTER(tms9918, data & 0x3f);
 
         if ( pico9918_cached_mode == TMS_MODE_TEXT80_8_16 && tms9918->currentAddress<0xA00 && !tms9918->bIncrementByOne)
-          tms9918->currentAddress += T80_VRAM_ATTR_ADDR;
+          tms9918->currentAddress += xT80_VRAM_ATTR_ADDR;
         else
           tms9918->currentAddress += (int8_t)TMS_REGISTER(tms9918, 0x30); // increment register
  
@@ -556,15 +566,16 @@ PICO9918_INLINE_HOT void pico9918_write_addr_impl(PICO9918_INST_ARG uint8_t data
 
 static inline void tmsIncrementCurrentAddress(PICO9918_INST_ARG)
 {
-  if (pico9918_cached_mode == TMS_MODE_TEXT80_8_16 && (tms9918->currentAddress<0xA00 || tms9918->currentAddress>=T80_VRAM_ATTR_ADDR) && tms9918->currentAddress<0x4000 && !tms9918->bIncrementByOne)
+  uint16_t xT80_VRAM_ATTR_ADDR = tmsColorTableAddr(tms9918);
+  if (pico9918_cached_mode == TMS_MODE_TEXT80_8_16 && (tms9918->currentAddress<0xA00 || tms9918->currentAddress>=xT80_VRAM_ATTR_ADDR) && tms9918->currentAddress<0x4000 && !tms9918->bIncrementByOne)
   {
-    if ((tms9918->currentAddress & T80_VRAM_ATTR_ADDR) == T80_VRAM_ATTR_ADDR)
+    if ((tms9918->currentAddress & xT80_VRAM_ATTR_ADDR) == xT80_VRAM_ATTR_ADDR)
     {
-      tms9918->currentAddress -= T80_VRAM_ATTR_ADDR;
+      tms9918->currentAddress -= xT80_VRAM_ATTR_ADDR;
       tms9918->currentAddress += (int8_t)TMS_REGISTER(tms9918, 0x30); // increment register
     }
     else
-      tms9918->currentAddress += T80_VRAM_ATTR_ADDR;
+      tms9918->currentAddress += xT80_VRAM_ATTR_ADDR;
   }
   else
     tms9918->currentAddress += (int8_t)TMS_REGISTER(tms9918, 0x30); // increment register
