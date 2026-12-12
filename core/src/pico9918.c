@@ -3502,11 +3502,11 @@ PICO9918_DLLEXPORT uint8_t __time_critical_func(pico9918_scan_line)(PICO9918_INS
 
     case TMS_MODE_TEXT:
     case TMS_MODE_TEXT80:
-      if (PICO9918_UNLOCKED(tms9918) && (pico9918_cached_mode == TMS_MODE_TEXT || TEXT80_WIDE_ROW))
-      {
-        tempStatus = graphics_i_scan_line(PICO9918_INST y, pixels);
-        break;
-      }
+      // if (PICO9918_UNLOCKED(tms9918) && (pico9918_cached_mode == TMS_MODE_TEXT || TEXT80_WIDE_ROW))
+      // {
+      //   tempStatus = graphics_i_scan_line(PICO9918_INST y, pixels);
+      //   break;
+      // }
 
       if (PICO9918_DRAWS(tms9918, PICO9918_SUPPRESS_TILE1)) text_scan_line(PICO9918_INST y, pixels);
       if (PICO9918_UNLOCKED(tms9918)) tempStatus = pico9918_output_sprites(PICO9918_INST y, pixels);
