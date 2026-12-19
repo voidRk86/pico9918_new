@@ -35,6 +35,7 @@ endif()
 
 set(PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/src/boards )
 # Default board, applied only if not already set (e.g. by pico9918_config.cmake).
+set(PICO_BOARD pico CACHE STRING "Board type")
 if(NOT DEFINED PICO_BOARD)
     set(PICO_BOARD pico9918pro CACHE STRING "Board type")
 endif()
