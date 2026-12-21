@@ -544,7 +544,9 @@ PICO9918_INLINE_HOT void pico9918_write_addr_impl(PICO9918_INST_ARG uint8_t data
     {
       tms9918->currentAddress = tms9918->regWriteStage0Value | ((data & 0x3f) << 8);
       if (pico9918_cached_mode == TMS_MODE_TEXT80_8_16 && (TMS_REGISTER(tms9918, TMS_REG_1) & T_R1_INTERLEAVE_COLOR) != 0)
-        tms9918->bIncrementByOne = tms9918->currentAddress >= 0x3000; // increment by one for attributes region 
+        tms9918->bIncrementByOne = tms9918->currentAddress >= 0x3000; // increment by one for attributes region
+      else
+        tms9918->bIncrementByOne = true; 
       if ((data & 0x40) == 0)
       {
         uint16_t xT80_VRAM_ATTR_ADDR = tmsColorTableAddr(tms9918);
@@ -557,7 +559,7 @@ PICO9918_INLINE_HOT void pico9918_write_addr_impl(PICO9918_INST_ARG uint8_t data
         else
           tms9918->currentAddress += (int8_t)TMS_REGISTER(tms9918, 0x30); // increment register
  
-        tms9918->currentAddress += (int8_t)TMS_REGISTER(tms9918, PICO9918_REG_VRAM_INC); // increment register
+        //tms9918->currentAddress += (int8_t)TMS_REGISTER(tms9918, PICO9918_REG_VRAM_INC); // increment register
       }
     }
     tms9918->regWriteStage = 0;
